@@ -66,3 +66,26 @@ select age_group, sum(purchase_amount) as total_revenue
 from customer 
 group by age_group 
 order by total_revenue desc;
+
+WITH age_bucket AS (
+    SELECT customer_id, 
+           purchase_amount,
+           CASE 
+               WHEN age BETWEEN 18 AND 25 THEN '18-25'
+               WHEN age BETWEEN 26 AND 35 THEN '26-35'
+               WHEN age BETWEEN 36 AND 45 THEN '36-45'
+               WHEN age BETWEEN 46 AND 60 THEN '46-60'
+               ELSE '60+'
+           END AS age_group
+    FROM customer
+),
+group_revenue AS (
+    SELECT age_group, SUM(purchase_amount) AS total_revenue
+    FROM age_bucket
+    GROUP BY age_group
+)
+SELECT age_group, 
+       total_revenue,
+       ROUND(100 * total_revenue / SUM(total_revenue) OVER (), 2) AS pct_of_total_revenue
+FROM group_revenue
+ORDER BY total_revenue DESC;
